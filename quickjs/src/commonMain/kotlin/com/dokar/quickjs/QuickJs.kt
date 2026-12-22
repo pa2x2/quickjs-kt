@@ -10,6 +10,8 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.coroutines.coroutineContext
 
+internal const val DEFAULT_MAX_STACK_SIZE = 1024 * 1024L
+
 /**
  * DSL for [QuickJs]. The instance will be closed automatically when the [block] is finished.
  *
@@ -108,7 +110,7 @@ expect class QuickJs {
     var memoryLimit: Long
 
     /**
-     * Set stack size for the js runtime. Defaults to 256 Kb.
+     * Set stack size for the js runtime. Defaults to 1MB.
      */
     var maxStackSize: Long
 
@@ -339,5 +341,18 @@ expect class QuickJs {
             jobDispatcher: CoroutineDispatcher,
             moduleLoader: ModuleLoader,
         ): QuickJs
+
+        /**
+         * Detects whether [code] appears to be an ES module using QuickJS's
+         * `JS_DetectModule` heuristic.
+         *
+         * Leading shebangs, whitespace (including Unicode spaces and BOM), and
+         * comments are skipped. Returns `true` if the first token is `export`,
+         * or `import` not immediately followed by `(` or `.`. Returns `false`
+         * otherwise.
+         *
+         * This call is stateless and thread-safe.
+         */
+        fun detectModule(code: String): Boolean
     }
 }

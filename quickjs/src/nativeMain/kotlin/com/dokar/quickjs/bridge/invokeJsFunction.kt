@@ -1,34 +1,41 @@
 package com.dokar.quickjs.bridge
 
+import com.dokar.quickjs.qjsError
 import com.dokar.quickjs.util.allocArrayOf
 import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.memScoped
 import quickjs.JSContext
-import quickjs.JSValue
-import quickjs.JS_Call
-import quickjs.JS_FreeValue
 import quickjs.JS_GetRuntime
-import quickjs.JS_UpdateStackTop
 import quickjs.JsNull
+import quickjs.QJSValue
+import quickjs.qjs_call
+import quickjs.qjs_free_value
+import quickjs.qjs_is_exception
 
 @OptIn(ExperimentalForeignApi::class)
 internal fun CPointer<JSContext>.invokeJsFunction(
-    func: CValue<JSValue>,
+    func: CValue<QJSValue>,
     args: Array<Any?>,
+    insideHostCall: Boolean,
 ): Unit = memScoped {
     val context = this@invokeJsFunction
 
-    JS_UpdateStackTop(JS_GetRuntime(context))
+    updateStackTopIfNotInHostCall(JS_GetRuntime(context), insideHostCall)
 
     val jsArgs = Array(args.size) { JsNull() }
     for (i in jsArgs.indices) {
         try {
-            jsArgs[i] = args[i].toJsValue(context)
+            val jsArg = args[i].toJsValue(context)
+            if (qjs_is_exception(jsArg) == 1) {
+                checkContextException(context)
+                qjsError("Cannot convert the argument to a js value.")
+            }
+            jsArgs[i] = jsArg
         } catch (e: Throwable) {
             for (j in 0..<i) {
-                JS_FreeValue(context, jsArgs[j])
+                qjs_free_value(context, jsArgs[j])
             }
             throw e
         }
@@ -36,7 +43,7 @@ internal fun CPointer<JSContext>.invokeJsFunction(
 
     val argv = allocArrayOf(*jsArgs)
 
-    val result = JS_Call(
+    val result = qjs_call(
         ctx = context,
         func_obj = func,
         this_obj = JsNull(),
@@ -44,7 +51,7 @@ internal fun CPointer<JSContext>.invokeJsFunction(
         argv = argv,
     )
 
-    jsArgs.forEach { JS_FreeValue(context, it) }
+    jsArgs.forEach { qjs_free_value(context, it) }
 
-    JS_FreeValue(context, result)
+    qjs_free_value(context, result)
 }

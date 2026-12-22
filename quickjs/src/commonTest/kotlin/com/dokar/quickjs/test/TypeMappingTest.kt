@@ -12,7 +12,6 @@ import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
-import kotlin.test.assertFails
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
@@ -20,31 +19,22 @@ class TypeMappingTest {
     @Test
     fun jsReturns() = runTest {
         quickJs {
-            // null
             assertEquals(null, evaluate<Any?>("null"))
-            // undefined
             assertEquals(null, evaluate<Any?>("undefined"))
-            // boolean
             assertEquals(false, evaluate("false"))
-            // string
             assertEquals("hello", evaluate("""'hello'"""))
-            // number
             assertEquals(1, evaluate("""1"""))
             assertEquals(1L, evaluate("""1"""))
             assertEquals(1.0f, evaluate("""1.0"""))
             assertEquals(1.1f, evaluate("""1.1"""))
             assertEquals(1.0, evaluate("""1.0"""))
             assertEquals(1.1, evaluate("""1.1"""))
-            // Array
             assertContentEquals(listOf<Any?>(0L, 1L, null), evaluate("[0, 1, null]"))
-            // Set
             assertEquals(linkedSetOf(0L, 1L), evaluate("new Set([0, 1])"))
-            // Map
             assertEquals(
                 mapOf(0L to "Red", 1L to "Pink"),
                 evaluate("new Map([[0, 'Red'], [1, 'Pink']])")
             )
-            // Object
             val result = evaluate<JsObject>(
                 """
                     const result = { ok: false, error: 'Seems good' };
@@ -58,6 +48,7 @@ class TypeMappingTest {
     @Test
     fun ktReturns() = runTest {
         quickJs {
+            val unsupported = Any()
             function("returnsBoolean") { false }
             function("returnsByte") { 1.toByte() }
             function("returnsShort") { 1.toShort() }
@@ -67,12 +58,12 @@ class TypeMappingTest {
             function("returnsDouble") { 1.2 }
             function("returnsString") { "hello" }
             function("returnsArray") { arrayOf("hello") }
-            function("returnsUnsupportedArray") { arrayOf("hello", Any()) }
+            function("returnsUnsupportedArray") { arrayOf("hello", unsupported) }
             function("returnsList") { listOf("hello") }
             function("returnsSet") { setOf("hello") }
             function("returnsMap") { mapOf("hello" to "world") }
             function("returnsJsObject") { mapOf("hello" to "world").toJsObject() }
-            function("returnsAny") { Any() }
+            function("returnsAny") { unsupported }
 
             assertEquals(false, evaluate("returnsBoolean()"))
             assertEquals(1, evaluate("returnsByte()"))
@@ -83,68 +74,66 @@ class TypeMappingTest {
             assertEquals(1.2, evaluate("returnsDouble()"))
             assertEquals("hello", evaluate("returnsString()"))
             assertContentEquals(listOf<Any?>("hello"), evaluate("returnsArray()"))
-            assertFails { evaluate("returnsUnsupportedArray()") }
+            val unsupportedArrayError = assertFailsWith<QuickJsException> {
+                evaluate("returnsUnsupportedArray()")
+            }
+            val unsupportedArrayMessage = unsupportedArrayError.message?.substringBefore('\n')
+            assertTrue(
+                unsupportedArrayMessage == "TypeError: Cannot convert java type 'java.lang.Object' to a js value." ||
+                    unsupportedArrayMessage == "Cannot convert kotlin type 'kotlin.Any' to a js value.",
+                "Unexpected error message: $unsupportedArrayMessage",
+            )
             assertContentEquals(listOf<Any?>("hello"), evaluate("returnsList()"))
             assertEquals(setOf("hello"), evaluate("returnsSet()"))
             assertEquals(mapOf("hello" to "world"), evaluate("returnsMap()"))
             assertEquals("world", evaluate("returnsJsObject().hello"))
-            assertFails { evaluate("returnsAny()") }
+            val anyError = assertFailsWith<IllegalStateException> { evaluate("returnsAny()") }
+            assertEquals(
+                "Cannot find the kotlin type of object $unsupported (${unsupported::class}), " +
+                    "did you forget to add a type converter for it?",
+                anyError.message,
+            )
         }
     }
 
     @Test
     fun jsPassesNumbers() = runTest {
         quickJs {
-            function("ints") {
-                assertEquals(1L, it[0])
-            }
-            function("floats") {
-                if (it[0] is Long) {
-                    // 1.0 will be converted to a long
-                    assertEquals(1L, it[0])
-                } else {
-                    assertEquals(1.1, it[0])
-                }
-            }
+            val ints = mutableListOf<Any?>()
+            val floats = mutableListOf<Any?>()
+            function("ints") { ints += it[0] }
+            function("floats") { floats += it[0] }
             evaluate<Any?>("ints(1); floats(1.0); floats(1.1)")
+            assertEquals(listOf<Any?>(1L), ints)
+            assertEquals(listOf<Any?>(1L, 1.1), floats)
         }
     }
 
     @Test
     fun jsPassesBooleans() = runTest {
         quickJs {
-            function("booleans") {
-                assertTrue(it[0] is Boolean)
-            }
+            val received = mutableListOf<Any?>()
+            function("booleans") { received += it[0] }
             evaluate<Any?>("booleans(false); booleans(true)")
+            assertEquals(listOf<Any?>(false, true), received)
         }
     }
 
     @Test
     fun jsPassesStrings() = runTest {
         quickJs {
-            function("strings") {
-                assertEquals("Hello", it[0])
-            }
+            var received: Any? = null
+            function("strings") { received = it[0] }
             evaluate<Any?>("strings('Hello')")
+            assertEquals("Hello", received)
         }
     }
 
     @Test
     fun jsPassesArrays() = runTest {
         quickJs {
-            function("arrays") {
-                val arr = it[0]
-                assertTrue(arr is List<*>)
-                assertTrue(arr[0] is Long)
-                assertTrue(arr[1] is Double)
-                assertTrue(arr[2] is Boolean)
-                assertTrue(arr[3] is String)
-                assertTrue(arr[4] is List<*>)
-                assertTrue((arr[4] as List<*>).size == 2)
-                assertTrue(arr[5] == null)
-                assertTrue(arr[6] == null)
-            }
+            var received: Any? = null
+            function("arrays") { received = it[0] }
             evaluate<Any?>(
                 """
                     arrays([
@@ -158,36 +147,67 @@ class TypeMappingTest {
                     ])
                 """.trimIndent()
             )
+            assertEquals(
+                listOf(1L, 1.2, false, "hello", listOf(1L, 2L), null, null),
+                received,
+            )
+        }
+    }
+
+    @Test
+    fun jsArrayWithThrowingLength() = runTest {
+        quickJs {
+            val error = assertFailsWith<QuickJsException> {
+                evaluate<Any?>(
+                    "new Proxy([], { get(t, k) { if (k === 'length') throw new Error('no length'); return t[k]; } })"
+                )
+            }
+            assertEquals("Error: no length", error.message?.substringBefore('\n'))
+        }
+    }
+
+    @Test
+    fun jsArrayWithInvalidLength() = runTest {
+        quickJs {
+            val error = assertFailsWith<QuickJsException> {
+                evaluate<Any?>("new Proxy([], { get: (t, k) => k === 'length' ? 2 ** 32 + 1 : t[k] })")
+            }
+            assertEquals("Invalid array length: 4294967297", error.message)
+        }
+    }
+
+    @Test
+    fun jsArrayOverTheLengthLimit() = runTest {
+        quickJs {
+            function("take") {}
+            val error = assertFailsWith<QuickJsException> { evaluate<Any?>("take(new Array(16777217))") }
+            assertContains(error.message!!, "Invalid array length: 16777217")
         }
     }
 
     @Test
     fun jsPassesSets() = runTest {
         quickJs {
-            function("sets") {
-                val set = it[0]
-                assertTrue(set is Set<*>)
-                assertEquals(setOf(0L, 1L), set)
-            }
+            var received: Any? = null
+            function("sets") { received = it[0] }
             evaluate<Any?>("sets(new Set([0, 1]))")
+            assertEquals(setOf(0L, 1L), received)
         }
     }
 
     @Test
     fun jsPassesObjectsAndMaps() = runTest {
         quickJs {
-            function("objects") {
-                val map = it[0]
-                assertTrue(map is Map<*, *>)
-                assertEquals(false, map["ok"])
-                assertEquals("Nothing", map["error"])
-            }
+            val received = mutableListOf<Any?>()
+            function("objects") { received += it[0] }
             evaluate<Any?>(
                 """
                     objects(new Map([["ok", false], ["error", "Nothing"]]))
                     objects({ ok: false, error: "Nothing" })
                 """.trimIndent()
             )
+            val expected = mapOf("ok" to false, "error" to "Nothing")
+            assertEquals(listOf<Any?>(expected, expected.toJsObject()), received)
         }
     }
 
@@ -241,7 +261,7 @@ class TypeMappingTest {
     @Test
     fun jsListNodes() = runTest {
         quickJs {
-            assertFails {
+            val error = assertFailsWith<QuickJsException> {
                 evaluate<Any?>(
                     """
                         const head = { prev: null, next: null, val: 0 };
@@ -254,16 +274,15 @@ class TypeMappingTest {
                         head;
                     """.trimIndent()
                 )
-            }.also {
-                assertContains(it.message!!, "circular reference")
             }
+            assertEquals("TypeError: circular reference", error.message?.substringBefore('\n'))
         }
     }
 
     @Test
     fun jsCircularRefObjects() = runTest {
         quickJs {
-            assertFails {
+            val error = assertFailsWith<QuickJsException> {
                 evaluate<Any?>(
                     """
                         const object = {};
@@ -271,12 +290,38 @@ class TypeMappingTest {
                         object;
                     """.trimIndent()
                 )
-            }.also {
-                assertContains(it.message!!, "circular reference")
             }
+            assertEquals("TypeError: circular reference", error.message?.substringBefore('\n'))
 
             val globalThis = evaluate<Map<Any?, Any?>>("globalThis")
             assertEquals("[object global]", globalThis["globalThis"])
+        }
+    }
+
+    @Test
+    fun jsCircularRefCollections() = runTest {
+        quickJs {
+            for (value in listOf(
+                "var v = []; v.push([v]); v",
+                "var v = new Set(); v.add([v]); v",
+                "var v = new Map(); v.set(0, [v]); v",
+                "var v = []; v.push({ inner: new Set([v]) }); v",
+            )) {
+                val error = assertFailsWith<QuickJsException>(value) { evaluate<Any?>(value) }
+                assertContains(error.message!!, "circular reference", message = value)
+            }
+        }
+    }
+
+    @Test
+    fun jsDeepArrays() = runTest {
+        quickJs {
+            function("take") {}
+            evaluate<Any?>("var v = 0; for (let i = 0; i < 128; i++) v = [v]; take(v)")
+            val error = assertFailsWith<QuickJsException> { evaluate<Any?>("take([v])") }
+            assertContains(error.message!!, "nested more than 128 levels deep")
+            val thrown = assertFailsWith<QuickJsException> { evaluate<Any?>("throw [v]") }
+            assertContains(thrown.message!!, "nested more than 128 levels deep")
         }
     }
 
@@ -307,14 +352,15 @@ class TypeMappingTest {
                 map
             }
 
-            assertFails { evaluate("circularRefArray()") }
-                .also { assertContains(it.message!!, "circular reference") }
-            assertFails { evaluate("circularRefList()") }
-                .also { assertContains(it.message!!, "circular reference") }
-            assertFails { evaluate("circularRefSet()") }
-                .also { assertContains(it.message!!, "circular reference") }
-            assertFails { evaluate("circularRefMap()") }
-                .also { assertContains(it.message!!, "circular reference") }
+            for (call in listOf("circularRefArray()", "circularRefList()", "circularRefSet()", "circularRefMap()")) {
+                val error = assertFailsWith<QuickJsException> { evaluate<Any?>(call) }
+                val header = error.message?.substringBefore('\n')
+                assertTrue(
+                    header == "Error: Unable to map objects with circular reference." ||
+                        header == "Unable to map objects with circular reference.",
+                    "Unexpected error for $call: $header",
+                )
+            }
         }
     }
 
@@ -345,14 +391,15 @@ class TypeMappingTest {
                 map
             }
 
-            assertFails { evaluate("circularRefArray()") }
-                .also { assertContains(it.message!!, "circular reference") }
-            assertFails { evaluate("circularRefList()") }
-                .also { assertContains(it.message!!, "circular reference") }
-            assertFails { evaluate("circularRefSet()") }
-                .also { assertContains(it.message!!, "circular reference") }
-            assertFails { evaluate("circularRefMap()") }
-                .also { assertContains(it.message!!, "circular reference") }
+            for (call in listOf("circularRefArray()", "circularRefList()", "circularRefSet()", "circularRefMap()")) {
+                val error = assertFailsWith<QuickJsException> { evaluate<Any?>(call) }
+                val header = error.message?.substringBefore('\n')
+                assertTrue(
+                    header == "Error: Unable to map objects with circular reference." ||
+                        header == "Unable to map objects with circular reference.",
+                    "Unexpected error for $call: $header",
+                )
+            }
         }
     }
 
@@ -371,19 +418,21 @@ class TypeMappingTest {
                 asyncFunction<String, String>("fetch") { "OK" }
             }
 
-            assertFailsWith<QuickJsException> { evaluate<String>("greet()") }.also {
-                val message = "Function 'greet' requires 1 parameter but none was passed."
-                assertContains(it.message!!, message)
-            }
-            assertFailsWith<QuickJsException> { evaluate<String>("greet(1, 2)") }.also {
-                val message = "Function 'greet' requires 1 parameter but 2 were passed."
-                assertContains(it.message!!, message)
-            }
-            assertFailsWith<QuickJsException> { evaluate<String>("greet(null)") }.also {
-                val message =
-                    "Function 'greet' requires 1 non-null parameter but null was passed."
-                assertContains(it.message!!, message)
-            }
+            val missingParam = assertFailsWith<QuickJsException> { evaluate<String>("greet()") }
+            assertEquals(
+                "Function 'greet' requires 1 parameter but none was passed.",
+                missingParam.message?.substringBefore('\n'),
+            )
+            val extraParams = assertFailsWith<QuickJsException> { evaluate<String>("greet(1, 2)") }
+            assertEquals(
+                "Function 'greet' requires 1 parameter but 2 were passed.",
+                extraParams.message?.substringBefore('\n'),
+            )
+            val nullParam = assertFailsWith<QuickJsException> { evaluate<String>("greet(null)") }
+            assertEquals(
+                "Function 'greet' requires 1 non-null parameter but null was passed.",
+                nullParam.message?.substringBefore('\n'),
+            )
             assertEquals("Hello, null!", evaluate<String>("""nullableGreet(null)"""))
             assertEquals("Hello, Jack!", evaluate<String>("""greet("Jack")"""))
             assertEquals("Hello, Jack!", evaluate<String>("""await greetAsync("Jack")"""))
@@ -396,23 +445,58 @@ class TypeMappingTest {
     @Test
     fun typeParametersWithAutoCasting() = runTest {
         quickJs {
-            // Long to Int
-            function<Int, Unit>("numberToInt") {}
-            // Long to Short
-            function<Short, Unit>("numberToShort") {}
-            // Long to Short
-            function<Byte, Unit>("numberToByte") {}
-            // Double to Float
-            function<Float, Unit>("numberToFloat") {}
+            function<Int, Int>("numberToInt") { it }
+            function<Short, Short>("numberToShort") { it }
+            function<Byte, Byte>("numberToByte") { it }
+            function<Float, Float>("numberToFloat") { it }
 
-            evaluate(
-                """
-                numberToInt(10)
-                numberToShort(10)
-                numberToByte(10)
-                numberToFloat(1.5)
-                """.trimIndent()
+            assertEquals(10, evaluate("numberToInt(10)"))
+            assertEquals(10.toShort(), evaluate("numberToShort(10)"))
+            assertEquals(10.toByte(), evaluate("numberToByte(10)"))
+            assertEquals(1.5f, evaluate("numberToFloat(1.5)"))
+        }
+    }
+
+    @Test
+    fun ktCollectionAndJsObjectConversionErrorsPropagate() = runTest {
+        quickJs {
+            function("unsupportedJsObjectValue") {
+                mapOf<String, Any?>("bad" to Any()).toJsObject()
+            }
+
+            function("circularJsObject") {
+                val map = mutableMapOf<String, Any?>()
+                val jsObject = map.toJsObject()
+                map["self"] = jsObject
+                jsObject
+            }
+
+            function("unsupportedSetElement") {
+                setOf<Any?>(Any())
+            }
+
+            function("unsupportedNestedSetInArray") {
+                arrayOf<Any?>(setOf<Any?>(Any()))
+            }
+
+            assertFailsWith<QuickJsException> {
+                evaluate<Any?>("unsupportedJsObjectValue()")
+            }
+            val circularError = assertFailsWith<QuickJsException> {
+                evaluate<Any?>("circularJsObject()")
+            }
+            val circularHeader = circularError.message?.substringBefore('\n')
+            assertTrue(
+                circularHeader == "Error: Unable to map objects with circular reference." ||
+                    circularHeader == "Unable to map objects with circular reference.",
+                "Unexpected error: $circularHeader",
             )
+            assertFailsWith<QuickJsException> {
+                evaluate<Any?>("unsupportedSetElement()")
+            }
+            assertFailsWith<QuickJsException> {
+                evaluate<Any?>("unsupportedNestedSetInArray()")
+            }
         }
     }
 }

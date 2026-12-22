@@ -115,7 +115,8 @@ fun Project.applyQuickJsNativeBuildTasks(cmakeFile: File) {
             if (!sharedLibFile.exists()) {
                 return@doLast
             }
-            sync {
+            delete(outputDir)
+            copy {
                 from(sharedLibFile)
                 into(outputDir)
                 include("*/*.dll", "*/*.so", "*/*.dylib")

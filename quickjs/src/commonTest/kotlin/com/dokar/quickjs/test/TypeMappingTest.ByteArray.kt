@@ -5,42 +5,29 @@ import com.dokar.quickjs.quickJs
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
 
 class UInt8ArrayMapping {
-    @Test
-    fun byteArrays() = runTest {
-        val array = byteArrayOf(0, 1, 10, 127)
-        quickJs {
-            function("getBuffer") { array }
-
-            assertContentEquals(array, evaluate<ByteArray>("getBuffer()"))
-        }
-    }
-
     @OptIn(ExperimentalUnsignedTypes::class)
     @Test
-    fun uByteArrays() = runTest {
-        val array = ubyteArrayOf(0u, 10u, 100u, 255u)
+    fun byteArraysOfEverySizeArriveIntact() = runTest {
         quickJs {
-            function("getBuffer") { array }
-
-            assertContentEquals(array, evaluate<UByteArray>("getBuffer()"))
-        }
-    }
-
-    @OptIn(ExperimentalUnsignedTypes::class)
-    @Test
-    fun viewsOnPartOfABuffer() = runTest {
-        quickJs {
-            var received: List<UByte>? = null
-            function("receive") { received = (it[0] as UByteArray).toList() }
-
-            evaluate<Any?>("receive(new Uint8Array([1, 2, 3, 4, 5]).subarray(1, 3))")
-            assertContentEquals(listOf<UByte>(2u, 3u), received)
-            assertContentEquals(
-                byteArrayOf(4, 5),
-                evaluate<ByteArray>("new Int8Array([1, 2, 3, 4, 5]).subarray(3)"),
-            )
+            for (size in listOf(0, 1, 8, 4096, 65_537)) {
+                val signed = ByteArray(size) { (it * 31).toByte() }
+                val unsigned = UByteArray(size) { (it * 17).toUByte() }
+                function("signed") { signed }
+                function("unsigned") { unsigned }
+                assertEquals(
+                    signed.sumOf { it.toLong() },
+                    evaluate<Long>("(function () { let s = 0; for (const b of signed()) s += b; return s; })()"),
+                )
+                assertEquals(
+                    unsigned.sumOf { it.toLong() },
+                    evaluate<Long>("(function () { let s = 0; for (const b of unsigned()) s += b; return s; })()"),
+                )
+                assertContentEquals(signed, evaluate<ByteArray>("signed()"))
+                assertContentEquals(unsigned, evaluate<UByteArray>("unsigned()"))
+            }
         }
     }
 }

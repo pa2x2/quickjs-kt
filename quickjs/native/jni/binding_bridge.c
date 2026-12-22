@@ -211,8 +211,10 @@ property_getter(JSContext *context, JSValueConst this_val, int argc, JSValueCons
         return JS_EXCEPTION;
     }
 
+    enter_host_call(globals);
     JSValue result = jni_invoke_getter(
             context, call_host, object_handle, prop_name, prop_name_length);
+    exit_host_call(globals);
 
     JS_FreeCString(context, prop_name);
 
@@ -241,8 +243,10 @@ property_setter(JSContext *context, JSValueConst this_val, int argc, JSValueCons
         return JS_EXCEPTION;
     }
 
+    enter_host_call(globals);
     JSValue result = jni_invoke_setter(
             context, call_host, object_handle, prop_name, prop_name_length, argc, argv);
+    exit_host_call(globals);
 
     JS_FreeCString(context, prop_name);
 
@@ -271,8 +275,10 @@ function_invoke(JSContext *context, JSValueConst this_val, int argc, JSValueCons
         return JS_EXCEPTION;
     }
 
+    enter_host_call(globals);
     JSValue result = jni_invoke_function(
             context, call_host, object_handle, func_name, func_name_length, argc, argv);
+    exit_host_call(globals);
 
     JS_FreeCString(context, func_name);
 
@@ -313,37 +319,39 @@ JSValue async_function_invoke(JSContext *context, JSValueConst this_val,
         return JS_EXCEPTION;
     }
 
-    // Handles are the indices
-    int64_t resolve_handle = cvector_size(globals->created_js_functions);
-    int64_t reject_handle = resolve_handle + 1;
-
     JSValue promise_functions[2];
     JSValue promise = JS_NewPromiseCapability(context, promise_functions);
+    if (JS_IsException(promise)) {
+        JS_FreeCString(context, function_name);
+        return qjs_interrupt_check_result(context, globals->interrupt_state, promise);
+    }
 
-    cvector_push_back(globals->managed_js_values, promise);
-    cvector_push_back(globals->created_js_functions, promise_functions[0]);
-    cvector_push_back(globals->created_js_functions, promise_functions[1]);
+    int64_t resolve_handle = add_js_function(globals, promise_functions[0]);
+    int64_t reject_handle = add_js_function(globals, promise_functions[1]);
 
     // Call java function
+    enter_host_call(globals);
     JSValue result = jni_invoke_async_function(context, call_host, object_handle,
                                                function_name, function_name_length,
                                                resolve_handle, reject_handle,
                                                argc, argv);
+    exit_host_call(globals);
 
     JS_FreeCString(context, function_name);
 
     if (JS_IsException(result)) {
-        // Error!
+        // Error before launching coroutine: release the promise and resolve/reject handles
+        JS_FreeValue(context, promise);
+        jlong handles[2] = {resolve_handle, reject_handle};
+        release_js_function_by_handles(context, globals, handles, 2);
         return qjs_interrupt_check_result(context, globals->interrupt_state, result);
     } else {
         // Ignore the async return
         JS_FreeValue(context, result);
     }
 
-    // Return the promise directly will cause a GC error:
-    // void gc_decref_child(JSRuntime *, JSGCObjectHeader *): assertion "p->ref_count > 0" failed
-    return qjs_interrupt_check_result(context, globals->interrupt_state,
-                                      JS_DupValue(context, promise));
+    // Transfer ownership of the newly created promise directly to the JS caller.
+    return qjs_interrupt_check_result(context, globals->interrupt_state, promise);
 }
 
 void define_async_js_function_on(JSContext *context,
@@ -426,6 +434,16 @@ void define_js_functions_on(JNIEnv *env,
     }
 }
 
+static jobject get_or_create_global_host(JNIEnv *env, Globals *globals, jobject host) {
+    if (globals->global_object_refs != NULL && cvector_size(globals->global_object_refs) > 0 &&
+        (*env)->IsSameObject(env, globals->global_object_refs[0], host)) {
+        return globals->global_object_refs[0];
+    }
+    jobject global_host = (*env)->NewGlobalRef(env, host);
+    cvector_push_back(globals->global_object_refs, global_host);
+    return global_host;
+}
+
 JSValue define_js_object(JNIEnv *env, JSContext *context,
                          Globals *globals,
                          jobject host,
@@ -434,8 +452,7 @@ JSValue define_js_object(JNIEnv *env, JSContext *context,
                          jstring name,
                          jobjectArray properties,
                          jobjectArray functions) {
-    jobject global_host = (*env)->NewGlobalRef(env, host);
-    cvector_push_back(globals->global_object_refs, global_host);
+    jobject global_host = get_or_create_global_host(env, globals, host);
 
     jsize prop_size = (*env)->GetArrayLength(env, properties);
 
@@ -548,8 +565,7 @@ void define_js_function(JNIEnv *env, JSContext *context,
                         jobject host,
                         jstring name,
                         jboolean is_async) {
-    jobject global_host = (*env)->NewGlobalRef(env, host);
-    cvector_push_back(globals->global_object_refs, global_host);
+    jobject global_host = get_or_create_global_host(env, globals, host);
 
     JniUtf8String func_name;
     if (!jni_string_to_utf8(env, name, &func_name)) {
