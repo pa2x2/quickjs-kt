@@ -1,0 +1,251 @@
+.github/workflows/release.yaml
+  s_cb4996dbec024d::t_623bd8f3ed3cb8 103
+AGENTS.md
+  s_cb4996dbec024d::t_162b2ecb92db97 1-22
+README.md
+  s_cb4996dbec024d::t_4c1328641ea380 224,234-242,247,249-251,254,256,258-259,263-265,267,304-310,371-386
+build-logic/src/main/kotlin/com/dokar/quickjs/applyQuickJsNativeBuildTasks.kt
+  s_cb4996dbec024d::t_e6d855e17e5d8e 118-119
+build-logic/src/main/kotlin/com/dokar/quickjs/buildQuickJsNativeLibrary.kt
+  s_cb4996dbec024d::t_6ce25a5218a787 237-238,240,242
+gradle.properties
+  s_cb4996dbec024d::t_1141170836e67f 33
+gradle/libs.versions.toml
+  s_cb4996dbec024d::t_d6b9ae4014a788 5,12,20,61
+gradle/wrapper/gradle-wrapper.properties
+  s_cb4996dbec024d::t_4a860da8f56759 3
+integration-test/general/build.gradle.kts
+  s_cb4996dbec024d::t_9710f6baa0f4f5 97-102,107,115
+integration-test/native-access/build.gradle.kts
+  s_cb4996dbec024d::t_54ceb89f4a0d4a 57,71,113,119-125
+integration-test/native-access/native/CMakeLists.txt
+  s_cb4996dbec024d::t_9d2bc82774de28 39-41,53
+quickjs-converter-ktxserialization/build.gradle.kts
+  s_cb4996dbec024d::t_091e7fd50dfbaf 56-59
+quickjs-converter-moshi/build.gradle.kts
+  s_cb4996dbec024d::t_890b4388a4a77e 42-45
+quickjs/build.gradle.kts
+  s_cb4996dbec024d::t_60680960eea076 18-23,77-79,96-99,157-161
+quickjs/consumer-rules.pro
+  s_cb4996dbec024d::t_0f40d77e1a2574 3,7
+quickjs/native/CMakeLists.txt
+  s_cb4996dbec024d::t_92e8b3c9c04a3d 130-131,148-149
+quickjs/native/bench/bench_jni_string_util.c
+  s_cb4996dbec024d::t_d425db238867a1 1-184
+quickjs/native/bench/jni_bench_runner.c
+  s_cb4996dbec024d::t_942b921854c1f2 1-145
+quickjs/native/bench/jni_bench_runner.h
+  s_cb4996dbec024d::t_3d36f888e1db8d 1-18
+quickjs/native/common/quickjs_cinterop.h
+  s_cb4996dbec024d::t_a3538e100fa83d 1-608
+quickjs/native/common/quickjs_interrupt.c
+  s_cb4996dbec024d::t_fd30b621fba327 13-14,16,34-35,37,43,71,78-81,86-87
+quickjs/native/common/quickjs_interrupt.h
+  s_cb4996dbec024d::t_982d80655ec39d 10
+quickjs/native/common/quickjs_lock.c
+  s_cb4996dbec024d::t_bd9d4499fc2d52 1-72
+quickjs/native/common/quickjs_lock.h
+  s_cb4996dbec024d::t_bb5ad70bf708f6 1-13
+quickjs/native/common/quickjs_module_import.c
+  s_cb4996dbec024d::t_9d30a39515c2c6 1-249
+quickjs/native/common/quickjs_module_import.h
+  s_cb4996dbec024d::t_8399c910aecd4d 1-108
+quickjs/native/jni/binding_bridge.c
+  s_cb4996dbec024d::t_13112d653eb5a8 214,217,246,249,278,281,324-327,329-330,333,338,343-346,353-354,437-446,455,568
+quickjs/native/jni/jni_globals.c
+  s_cb4996dbec024d::t_9ea3b695a436d0 2,6-22,25-30,35-36,42,49
+quickjs/native/jni/jni_globals_generated.c
+  s_cb4996dbec024d::t_ccbf80f199857f 94-188,190-191,193-196,199-203,207-208,210-213,216,220,224,228,232,236,240,244,248,252,256,260,264,268,272,276,280,284,288,292,296,300,304,308,312,316,320,324,328,332,336,340,344,348,352,356,360,364,368,372,376,380,384,388,392,396,400,404,408,412,416,420,424,428,432,436,440,444,448,452,456,460,464,468,472,476,480,484,488,492,496,500,504,508,512,516,520,524,528,532,536,540,544,548,552,556-641
+quickjs/native/jni/jni_globals_generated.h
+  s_cb4996dbec024d::t_d2a3cf61e871c0 9-10,15-16
+quickjs/native/jni/jni_string_util.c
+  s_cb4996dbec024d::t_b2fa5de4f9a985 5-21,24-28,41-185,187-272,286-295,302-312,317,333-344,346-508,512-513,529-544,549-566,571-572,574-584,587-589,591
+quickjs/native/jni/js_value_util.c
+  s_cb4996dbec024d::t_7750e722fa0458 150
+quickjs/native/jni/mapping/jobject_to_js_value.c
+  s_cb4996dbec024d::t_ece2245cf09dfc 1,41,50-52,64,69,164,172,174-178,185-186,232-233,245-246,262-263,277-278,298-300,314-453,462,481-482,521-522,534-535,549-550,566-567,577,583-584,599-601,613-626,641-643,651-654,656-724,728,734,736-741,752,763,774,785,796,799,814-819,823
+quickjs/native/jni/mapping/js_value_to_jobject.c
+  s_cb4996dbec024d::t_de77d82d094faf 67-72,170-171,173,175-185,189,216-218,254-256,269-272,336-341,360-368,387-390,407,413-418,420-422,424,429-432,442-444
+quickjs/native/jni/module_loader.c
+  s_cb4996dbec024d::t_146353bee9ffee 9,37,42,45,50-52,107,114,213,220,279-285,294,307,321,332,335-339,346,351,356,359,361-537,545,575,586-600,610,617-619,639-641,653,657,660
+quickjs/native/jni/quickjs_jni.c
+  s_cb4996dbec024d::t_57e94722cfdc7a 19-28,92,103-120,129-133,168-179,181-182,236-238,386-388,409-411,424-426,463-465,467-468,471,533-535,598,672,745,838,871,903-936,983,998-1001,1018,1020-1047,1061-1062,1067,1100,1115,1140,1168
+quickjs/native/jni/quickjs_jni.h
+  s_cb4996dbec024d::t_befcf3c5c347b5 18,24-29,32,49,65-66,68,71-93
+quickjs/native/quickjs
+  s_cb4996dbec024d::t_84209006163c84 1
+quickjs/native/run_benchmarks.ps1
+  s_cb4996dbec024d::t_79ae9ea9a2e6e1 1-73
+quickjs/native/run_benchmarks.sh
+  s_cb4996dbec024d::t_3c3829291c21bb 1-116
+quickjs/native/run_tests.ps1
+  s_cb4996dbec024d::t_beb76b489b3eb4 1-73
+quickjs/native/run_tests.sh
+  s_cb4996dbec024d::t_ee82fc65050b57 1-116
+quickjs/native/test/jni_test_runner.c
+  s_cb4996dbec024d::t_5ba5261ed5d8fe 1-116
+quickjs/native/test/jni_test_runner.h
+  s_cb4996dbec024d::t_3a2be668254e4c 1-87
+quickjs/native/test/test_jni_string_util.c
+  s_cb4996dbec024d::t_65c9f4e06341f7 1-340
+quickjs/src/commonMain/kotlin/com/dokar/quickjs/ModuleContent.kt
+  s_cb4996dbec024d::t_b8547fdacbc762 10-11,19-22,27-53
+quickjs/src/commonMain/kotlin/com/dokar/quickjs/ModuleImportType.kt
+  s_cb4996dbec024d::t_98d3d5a28efc32 1-26
+quickjs/src/commonMain/kotlin/com/dokar/quickjs/ModuleLoader.kt
+  s_cb4996dbec024d::t_e9a9bb40356259 19,24-32,34-35,38,41,44-49,55,63,67-70,84,86,89-97,122,124,136,138,140-148,153,162,164-170,186-187,193-194
+quickjs/src/commonMain/kotlin/com/dokar/quickjs/QuickJs.kt
+  s_cb4996dbec024d::t_07673582e00575 13-14,113,344-356
+quickjs/src/commonMain/kotlin/com/dokar/quickjs/binding/Bindings.dsl.kt
+  s_cb4996dbec024d::t_b92ebe525017c1 4,72
+quickjs/src/commonMain/kotlin/com/dokar/quickjs/binding/Bindings.dsl.typedArg.kt
+  s_cb4996dbec024d::t_0cdfdefe8771a1 18,25,42,49,66,75,91,99,115,126,142,148
+quickjs/src/commonMain/kotlin/com/dokar/quickjs/binding/DslObjectBinding.kt
+  s_cb4996dbec024d::t_113ec7b2125703 35,37,39
+quickjs/src/commonMain/kotlin/com/dokar/quickjs/converter/TypeConverters.kt
+  s_cb4996dbec024d::t_c541d9c54abaf0 24-29,35,39,43-49
+quickjs/src/commonMain/kotlin/com/dokar/quickjs/converter/builtinTypes.kt
+  s_cb4996dbec024d::t_7ed1ef3d205107 10-29,36,43-59,81-97
+quickjs/src/commonMain/kotlin/com/dokar/quickjs/converter/castValueOr.kt
+  s_cb4996dbec024d::t_91f8be40e864b4 4-5,37-39,43-54
+quickjs/src/commonMain/kotlin/com/dokar/quickjs/util/JsDetectModule.kt
+  s_cb4996dbec024d::t_83efca2ded31aa 1-398
+quickjs/src/commonMain/kotlin/com/dokar/quickjs/util/PlatformLock.kt
+  s_cb4996dbec024d::t_b84c2cd420a4e9 3-6,8-14
+quickjs/src/commonTest/kotlin/com/dokar/quickjs/test/AsyncErrorHandlingTest.kt
+  s_cb4996dbec024d::t_d81b5d660f2fab 25-26,35-36,80-99,111,114,130,133,149,152,177,179,186,189-193,267-313,318,321
+quickjs/src/commonTest/kotlin/com/dokar/quickjs/test/AsyncFunctionsTest.kt
+  s_cb4996dbec024d::t_f5115cd9cce9f4 4,11,23,28-29,31,53-101,214,217,420,430
+quickjs/src/commonTest/kotlin/com/dokar/quickjs/test/BindingTest.kt
+  s_cb4996dbec024d::t_11d8e125c6f7c3 3,10,62-66,105-116
+quickjs/src/commonTest/kotlin/com/dokar/quickjs/test/ByteArrayMemoryTest.kt
+  s_cb4996dbec024d::t_c9a3257ba14dd0 3-4,9,11-12,14,16-31
+quickjs/src/commonTest/kotlin/com/dokar/quickjs/test/CloseFromAnotherThreadTest.kt
+  s_cb4996dbec024d::t_0cb7f895e39705 1-93
+quickjs/src/commonTest/kotlin/com/dokar/quickjs/test/CloseWhileEvaluatingTest.kt
+  s_cb4996dbec024d::t_7c768c1d309653 140-173
+quickjs/src/commonTest/kotlin/com/dokar/quickjs/test/CompileTest.kt
+  s_cb4996dbec024d::t_586701aa33f0db 3,8,22
+quickjs/src/commonTest/kotlin/com/dokar/quickjs/test/ConcurrentLifecycleTest.kt
+  s_cb4996dbec024d::t_7a7e183cd95329 1-101
+quickjs/src/commonTest/kotlin/com/dokar/quickjs/test/CustomTypeConverterTest.kt
+  s_cb4996dbec024d::t_266cb37ab804e7 5,48-79
+quickjs/src/commonTest/kotlin/com/dokar/quickjs/test/DefaultStackLimitTest.kt
+  s_cb4996dbec024d::t_635e28e04b6740 3-5,7,9-20,23-27,29,33-41
+quickjs/src/commonTest/kotlin/com/dokar/quickjs/test/DetectModuleTest.kt
+  s_cb4996dbec024d::t_31496d982c38a2 1-130
+quickjs/src/commonTest/kotlin/com/dokar/quickjs/test/EvalErrorsTest.kt
+  s_cb4996dbec024d::t_ad2a2aa71e19dc 18,23-27,32,37-38,43,48-49,54,59-63,68-69,74,79-80,85,93-99,104,108,113,119,166-170,175-226,239-243,245-248
+quickjs/src/commonTest/kotlin/com/dokar/quickjs/test/EvaluationAfterItsRequestEndedTest.kt
+  s_cb4996dbec024d::t_53d1d36edf6e9b 3-4,6-8,10-11,14-15,17,19-34,37-40,42-51
+quickjs/src/commonTest/kotlin/com/dokar/quickjs/test/LifetimeRegressionTest.kt
+  s_cb4996dbec024d::t_af3d289c7330c6 3,10,12,14,16-18,23-25,30,49,51,72,74,125-186,215-378
+quickjs/src/commonTest/kotlin/com/dokar/quickjs/test/ModuleImportTypeTest.kt
+  s_cb4996dbec024d::t_ccec7555514644 1-498
+quickjs/src/commonTest/kotlin/com/dokar/quickjs/test/ModuleLoaderTest.kt
+  s_cb4996dbec024d::t_77dd88d02379a7 30,64,94,133,170,183,218,239,262,270,288,321,363-364,377-382,414-415,426-427,434-439,447-448,478-479,497,504,520-521,535,550,576,597,641,693,721,757,785,823,854,861,870-874,882-883,886,890-894,898,906-910,915,917,920,924-928,932,940-946,949-950,953,957-961,969,972,1003
+quickjs/src/commonTest/kotlin/com/dokar/quickjs/test/ModulesTest.kt
+  s_cb4996dbec024d::t_bcac5de8a18f55 4,10,98,107-110
+quickjs/src/commonTest/kotlin/com/dokar/quickjs/test/MultiRuntimeTest.kt
+  s_cb4996dbec024d::t_fbb12f75098c38 4-5,15,22-29,34-35,38-40,48-49,55-104,127-131
+quickjs/src/commonTest/kotlin/com/dokar/quickjs/test/QuickJsPropertiesTest.kt
+  s_cb4996dbec024d::t_bb16179d49e3a0 7,13-16,21
+quickjs/src/commonTest/kotlin/com/dokar/quickjs/test/StackLimitInHostFunctionsTest.kt
+  s_cb4996dbec024d::t_6edcd5f43b96cf 1-83
+quickjs/src/commonTest/kotlin/com/dokar/quickjs/test/TypeMappingTest.ByteArray.kt
+  s_cb4996dbec024d::t_17c45aa1cfe193 8,13,15-30,33
+quickjs/src/commonTest/kotlin/com/dokar/quickjs/test/TypeMappingTest.kt
+  s_cb4996dbec024d::t_69fe8199d44102 50,60,65,76-84,89-94,101-104,106-107,114-115,117,124-125,127,134-135,149-152,157-169,171-172,174-182,184,191-192,199-200,254,268,275,284,318-326,357-365,384-398,411-455,457-462
+quickjs/src/commonTest/kotlin/com/dokar/quickjs/test/TypedArrayViewTest.kt
+  s_cb4996dbec024d::t_b659ba29ee5ccb 7,9-10,12,14-33,38,40-43,46-47,49-50
+quickjs/src/commonTest/kotlin/com/dokar/quickjs/test/UnicodeStringTest.kt
+  s_cb4996dbec024d::t_6cee451763accc 14-15,68,84,112-158
+quickjs/src/commonTest/kotlin/com/dokar/quickjs/test/ValueCastingTest.kt
+  s_cb4996dbec024d::t_2b9d0295036893 3,9,29-38,48-57,67-76,86-89,91-133,138-140
+quickjs/src/jniMain/kotlin/com/dokar/quickjs/QuickJs.jni.kt
+  s_cb4996dbec024d::t_62ccfb20eaa4d8 15-17,19,26-27,61,82,100,123,130,132,134-136,212-215,217,219,224-225,229,231,245,248,255-256,258,266,271,278-279,287,289,296,317,320,336,355,368,382,389,397,404,422,431,449-451,453-456,459-465,467,477-478,486-487,493-494,496,499,506,518-519,521,528-534,539-543,554,556-567,571-584,586,590-592,601,617-619,621-622,624-627,629,631-632,650,660,674,679-686,691,694,705-706,708,712,715,723-728,731-732,770,781,790,808-812,816,818,821,826,831-845,849-851,856-867,871-872,874,893,897-911,915-935,938,943-948,951-976,1056,1073,1094,1130-1138,1143-1152,1216,1273-1278,1301-1306,1318-1321,1325-1331,1336-1340,1361-1362
+quickjs/src/jniMain/kotlin/com/dokar/quickjs/binding/Bindings.reflect.kt
+  s_cb4996dbec024d::t_4cb87be6847c30 78-87,90,96-103,110-112,115,118-120
+quickjs/src/jniMain/kotlin/com/dokar/quickjs/converter/castValueOr.jvm.kt
+  s_cb4996dbec024d::t_4d8a9ad1b3161e 26,31-33
+quickjs/src/jniMain/kotlin/com/dokar/quickjs/internal/BindingCallbackContext.jni.kt
+  s_cb4996dbec024d::t_d11e61dba19806 5,8-20,27-29,33-38
+quickjs/src/jniMain/kotlin/com/dokar/quickjs/util/PlatformLock.jni.kt
+  s_cb4996dbec024d::t_c537e378a260fc 3-10
+quickjs/src/jniMain/resources/META-INF/native-image/com.dokar.quickjs/quickjs/reachability-metadata.json
+  s_cb4996dbec024d::t_2de671a4ca2b51 385-389,391,395-401,414-431,442-443
+quickjs/src/jniTest/kotlin/com/dokar/quickjs/EvaluationCleanupJvmTest.kt
+  s_cb4996dbec024d::t_e1cde84f594823 4-5,12-14,17,27-31,33-34,37,55,66,69,79-104,106
+quickjs/src/jniTest/kotlin/com/dokar/quickjs/GraalVmReachabilityMetadataTest.kt
+  s_cb4996dbec024d::t_3a89fce4621ca8 30-57
+quickjs/src/jniTest/kotlin/com/dokar/quickjs/JniLifetimeRegressionTest.kt
+  s_cb4996dbec024d::t_c4a367d43106cd 29
+quickjs/src/jniTest/kotlin/com/dokar/quickjs/NativeLibraryLoaderJvmTest.kt
+  s_cb4996dbec024d::t_a33f64b387f2f4 18,23-24
+quickjs/src/jniTest/kotlin/com/dokar/quickjs/test/ErrorNameJvmTest.kt
+  s_cb4996dbec024d::t_f9bf2306734a6f 1-18
+quickjs/src/jniTest/kotlin/com/dokar/quickjs/test/JniErrorStackTest.kt
+  s_cb4996dbec024d::t_865193e4064943 1-120
+quickjs/src/jniTest/kotlin/com/dokar/quickjs/test/ReflectionBindingTest.kt
+  s_cb4996dbec024d::t_7f11d5e193a91e 3,16,28-29,56-61,63-66,69-84,137,139-153
+quickjs/src/jvmMain/kotlin/com/dokar/quickjs/NativeLibraryLoader.jvm.kt
+  s_cb4996dbec024d::t_e6484f9854d88c 91
+quickjs/src/nativeInterop/cinterop/quickjs.def
+  s_cb4996dbec024d::t_f711e7a36b6457 19-23
+quickjs/src/nativeMain/kotlin/com/dokar/quickjs/QuickJs.native.kt
+  s_cb4996dbec024d::t_34c4a6ebf7c559 19-21,28-30,38,45-46,69-71,80-85,100,102,104-106,163-166,170-173,178-179,185-188,190,192,198-200,209,229,232,239-240,242,250,255,262,271,273,285,292,294-303,305-318,331,348,365,380,382,387,399,401,406,413,423,447,457,461,476-477,479,481-482,484-487,489,504-513,518,524,526-534,544-560,566-570,576-581,583,586-598,601,606-611,614-637,641-642,645,647-654,657-659,661,671-672,677,682-689,694,697,700-704,712-713,715,719,722,725-726,732-733,735,738,741-742,751-752,754-755,758-766,771-775,786,788-799,801-813,824,827,829-830,842-843,845,849-850,856,864-869,872-873,906-910,913-917,921-923,927-931,935-936,938,942,947-956,973,984,993,1002,1048,1066,1088-1096,1101-1106,1117-1120,1124-1130,1153-1154
+quickjs/src/nativeMain/kotlin/com/dokar/quickjs/bridge/BindingFunctionData.kt
+  s_cb4996dbec024d::t_a01a407744a172 16-17,28,35,42
+quickjs/src/nativeMain/kotlin/com/dokar/quickjs/bridge/async.kt
+  s_cb4996dbec024d::t_7e715850a3a007 26-34,39,45,49,53,60,63,65-74,80-81,96,113,119,122-123,126-128,131,139-143,150
+quickjs/src/nativeMain/kotlin/com/dokar/quickjs/bridge/defineFunction.kt
+  s_cb4996dbec024d::t_d579cbf8e7c507 21-30,36,47-49,61,67,73-74,81,83,99,101,103-104,123,133,135,137-138,147-151,153-156,159-164,173-175,179-180
+quickjs/src/nativeMain/kotlin/com/dokar/quickjs/bridge/defineObject.kt
+  s_cb4996dbec024d::t_d6a0d7f56e4aef 29-39,48-49,77,79,81,84,88,100,111-113,119,125,129,135,153,168,170,172-173,187,197,199,201-202,224,231,233
+quickjs/src/nativeMain/kotlin/com/dokar/quickjs/bridge/engineText.kt
+  s_cb4996dbec024d::t_4150931320eead 1-68
+quickjs/src/nativeMain/kotlin/com/dokar/quickjs/bridge/evaluate.kt
+  s_cb4996dbec024d::t_4f7ae6310d8186 30-37,49-50,57-58,82-85,87-88,102,109,123,131-132,139,145-146,151-152,161,167,170,174,180-181,184,192,199
+quickjs/src/nativeMain/kotlin/com/dokar/quickjs/bridge/invokeJsFunction.kt
+  s_cb4996dbec024d::t_fa9a64aca85d37 3,12-15,19,21,25,30-35,38,46,54,56-57
+quickjs/src/nativeMain/kotlin/com/dokar/quickjs/bridge/jsValueToKtValue.kt
+  s_cb4996dbec024d::t_05bebba7719e99 21,50,52-74,77,83,87,92,97,102,108,114,126,130,135,146,157,160,163,165-171,176-186,188-190,193,227,235,237,241-249,255,262,265-274,278,290,294-315,317-318,327,331-358,360-361,370,373-375,394,401-404,406-419,421-426,428-445,453
+quickjs/src/nativeMain/kotlin/com/dokar/quickjs/bridge/ktValueToJsValue.kt
+  s_cb4996dbec024d::t_5359945344f084 12,19,22-43,51,55-62,75-81,83-84,86-89,93-94,98-104,114,127,142-144,146,149-151,155,164,166,172,186,188,193,207,209,214,237,239,245,247-249,277,279,287,291,301-311
+quickjs/src/nativeMain/kotlin/com/dokar/quickjs/bridge/moduleLoader.kt
+  s_cb4996dbec024d::t_b8c5e909e0ccf9 5,15,24,36-40,42-51,62,71,92,100,114-170,178,193,199,207,211-219,250,259-262,264-276,278-288,290-321,323-340,342,345,347,350-353,355,357-363
+quickjs/src/nativeMain/kotlin/com/dokar/quickjs/bridge/promiseRejectionHandler.kt
+  s_cb4996dbec024d::t_e92dc805d848e6 15-18,24-25,33,39,42,50,53-54
+quickjs/src/nativeMain/kotlin/com/dokar/quickjs/bridge/stackTop.kt
+  s_cb4996dbec024d::t_4df0c19e76fc51 1-17
+quickjs/src/nativeMain/kotlin/com/dokar/quickjs/bridge/useJsValue.kt
+  s_cb4996dbec024d::t_627e00a0c7064c 7-8,11,13,18,20
+quickjs/src/nativeMain/kotlin/com/dokar/quickjs/converter/castValueOr.native.kt
+  s_cb4996dbec024d::t_9af8f050ab11d9 40-46
+quickjs/src/nativeMain/kotlin/com/dokar/quickjs/internal/BindingCallbackContext.native.kt
+  s_cb4996dbec024d::t_b5dc890a195d57 7-10,13-20,22-26,30-33,37-41
+quickjs/src/nativeMain/kotlin/com/dokar/quickjs/util/JSValueUtil.kt
+  s_cb4996dbec024d::t_8a26cc4ee88390 7-12,15,17,20,26-27,29,34,36,42,44,50,52,58,60,66,68,74,76,79-81,84-85,87
+quickjs/src/nativeMain/kotlin/com/dokar/quickjs/util/PlatformLock.native.kt
+  s_cb4996dbec024d::t_7e4bace8375cdc 3-10,12-21,24-27
+quickjs/src/nativeTest/kotlin/com/dokar/quickjs/NativeCloseFreesRuntimeTest.kt
+  s_cb4996dbec024d::t_95a34dcd8cff33 1-108
+scripts/generateJniGlobalsCFiles.mjs
+  s_cb4996dbec024d::t_858a47461bb5df 303,371-373,375-376,378-381,384,390,399,415-427,437,439,453,471-483,493,495,513-603,615,617
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "308d26620fca12c65b19043d0e9b296d102f8862",
+  "prompts": {},
+  "sessions": {
+    "s_cb4996dbec024d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0920d36f-c7f7-4ea6-96db-c82517e20a35",
+        "model": "unknown"
+      },
+      "human_author": "Kiryl Kvit <kiryl.kvit@gmail.com>"
+    }
+  }
+}
