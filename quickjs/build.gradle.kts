@@ -15,7 +15,12 @@ kotlin {
     }
     jvm()
 
-    mingwX64()
+    mingwX64 {
+        binaries {
+            // Sets stack size to 2 MB for tests
+            getTest("DEBUG").linkerOpts("-Wl,--stack,2097152")
+        }
+    }
     linuxX64()
     linuxArm64()
     macosX64()
@@ -69,6 +74,9 @@ kotlin {
                         file("native/quickjs/quickjs.h"),
                         file("native/common/quickjs_version.h"),
                         file("native/common/quickjs_interrupt.h"),
+                        file("native/common/quickjs_lock.h"),
+                        file("native/common/quickjs_module_import.h"),
+                        file("native/common/quickjs_cinterop.h"),
                     )
                     packageName("quickjs")
                 }
@@ -85,6 +93,10 @@ android {
 
     defaultConfig {
         minSdk = libs.versions.android.minSdk.get().toInt()
+
+        aarMetadata {
+            minCompileSdk = libs.versions.android.minSdk.get().toInt()
+        }
         multiDexEnabled = true
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -140,6 +152,11 @@ android {
             path = cmakeFile
         }
     }
+}
+
+tasks.withType<Test> {
+    // Increase stack size for depth recursion tests
+    jvmArgs("-Xss2m")
 }
 
 afterEvaluate {

@@ -2,69 +2,6 @@
 #include <stdint.h>
 #include <string.h>
 #include "js_value_util.h"
-#include "log_util.h"
-
-char *js_array_join(JSContext *context, JSValue array, const char *separator) {
-    if (!JS_IsArray(context, array) || separator == NULL) {
-        return NULL;
-    }
-
-    JSValue js_len = JS_GetPropertyStr(context, array, "length");
-    int64_t length;
-    JS_ToInt64(context, &length, js_len);
-    JS_FreeValue(context, js_len);
-
-    if (length < 0) {
-        fprintf(stderr, "Failed to get array length\n");
-        return NULL;
-    }
-
-    if (length == 0) {
-        char *str = malloc(1);
-        str[0] = '\0';
-        return str;
-    }
-
-    char **parts = malloc(sizeof(char *) * length);
-
-    size_t separator_len = strlen(separator);
-    size_t total_len = 0;
-
-    for (int i = 0; i < length; i++) {
-        JSValue element = JS_GetPropertyUint32(context, array, i);
-        size_t len;
-        const char *line = JS_ToCStringLen(context, &len, element);
-        parts[i] = malloc(len + 1);
-        strcpy(parts[i], line);
-        JS_FreeCString(context, line);
-        JS_FreeValue(context, element);
-        total_len += len;
-        if (i != length - 1) {
-            total_len += separator_len;
-        }
-    }
-
-    char *result = (char *) malloc(total_len + 1);
-    if (result == NULL) {
-        fprintf(stderr, "Memory allocation failed\n");
-        return NULL;
-    }
-
-    size_t position = 0;
-    for (int i = 0; i < length; ++i) {
-        strcpy(result + position, parts[i]);
-        position += strlen(parts[i]);
-        if (i != length - 1) {
-            strcpy(result + position, separator);
-            position += separator_len;
-        }
-        free(parts[i]);
-    }
-
-    result[position] = '\0';
-
-    return result;
-}
 
 char *js_error_message_join(const char *name,
                             size_t name_length,
@@ -210,11 +147,7 @@ void js_error_stack(JSContext *context, JSValue error, char **out) {
         return;
     }
 
-    // Older QuickJS builds expose the stack as an array of frames
-    char *joined = js_array_join(context, stack, "\n");
-    if (joined != NULL) {
-        *out = joined;
-    } else if (!JS_IsUndefined(stack) && !JS_IsNull(stack)) {
+    if (JS_IsString(stack)) {
         const char *str = JS_ToCString(context, stack);
         if (str != NULL) {
             char *copy = malloc(strlen(str) + 1);

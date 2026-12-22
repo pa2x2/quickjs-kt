@@ -127,6 +127,8 @@ set(quickjs_sources
         "quickjs/quickjs.c"
         "common/quickjs_version.c"
         "common/quickjs_interrupt.c"
+        "common/quickjs_lock.c"
+        "common/quickjs_module_import.c"
 )
 list(APPEND all_sources ${quickjs_sources})
 
@@ -143,6 +145,8 @@ if (LIBRARY_TYPE STREQUAL "shared")
     if (TARGET_PLATFORM STREQUAL "android")
         target_link_libraries(quickjs log)
         target_link_options(quickjs PRIVATE -Wl,-z,max-page-size=16384)
+    elseif (TARGET_PLATFORM STREQUAL "windows_x64")
+        set_target_properties(quickjs PROPERTIES PREFIX "")
     endif ()
 elseif (LIBRARY_TYPE STREQUAL "static")
     add_library(quickjs STATIC ${all_sources})

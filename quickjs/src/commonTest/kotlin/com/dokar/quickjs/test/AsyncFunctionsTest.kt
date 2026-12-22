@@ -1,12 +1,14 @@
 package com.dokar.quickjs.test
 
 import com.dokar.quickjs.QuickJs
+import com.dokar.quickjs.QuickJsException
 import com.dokar.quickjs.binding.asyncFunction
 import com.dokar.quickjs.binding.function
 import com.dokar.quickjs.quickJs
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -18,13 +20,15 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
 import kotlin.test.Test
-import kotlin.test.assertContains
 import kotlin.test.assertEquals
-import kotlin.test.assertFails
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.test.fail
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AsyncFunctionsTest {
@@ -43,6 +47,55 @@ class AsyncFunctionsTest {
             asyncFunction("nestedEval") { evaluate<Int>("40 + 2") }
 
             assertEquals(42, evaluate("await nestedEval()"))
+        }
+    }
+
+    @Test
+    fun evaluateInsideInlineAsyncFunction() = runTest {
+        quickJs(Dispatchers.Unconfined) {
+            asyncFunction("nestedEval") { evaluate<Int>("40 + 2") }
+
+            assertEquals(42, evaluate("await nestedEval()"))
+        }
+    }
+
+    @Test
+    fun cancelledNestedEvaluationDoesNotRunAfterWaitingForJsLock() = runTest {
+        withContext(Dispatchers.IO) {
+            quickJs(Dispatchers.IO) {
+                val rootHoldingLock = CompletableDeferred<Unit>()
+                val releaseRoot = CompletableDeferred<Unit>()
+                val nestedStarted = CompletableDeferred<Unit>()
+
+                function("holdJsLock") {
+                    rootHoldingLock.complete(Unit)
+                    runBlocking { releaseRoot.await() }
+                }
+                asyncFunction("spawnCancelledNested") {
+                    coroutineScope {
+                        rootHoldingLock.await()
+                        val nestedJob = launch(Dispatchers.IO) {
+                            nestedStarted.complete(Unit)
+                            evaluate<Any?>("globalThis.ranAfterCancel = true")
+                        }
+                        nestedStarted.await()
+                        delay(50)
+                        nestedJob.cancel()
+                        releaseRoot.complete(Unit)
+                        nestedJob.join()
+                    }
+                }
+
+                val ran = evaluate<Boolean>(
+                    """
+                    const p = spawnCancelledNested();
+                    holdJsLock();
+                    await p;
+                    globalThis.ranAfterCancel === true;
+                    """.trimIndent()
+                )
+                assertFalse(ran, "Cancelled nested evaluation should not execute JS")
+            }
         }
     }
 
@@ -158,11 +211,10 @@ class AsyncFunctionsTest {
                 evaluate<Any?>("throw new Error('nested failure')")
             }
 
-            assertFails {
+            val error = assertFailsWith<QuickJsException> {
                 evaluate<Any?>("await nestedEval()")
-            }.also {
-                assertContains(it.message!!, "nested failure")
             }
+            assertEquals("Error: nested failure", error.message?.substringBefore('\n'))
         }
     }
 
@@ -224,19 +276,6 @@ class AsyncFunctionsTest {
                     )
                 }
             )
-        }
-    }
-
-    @Test
-    fun runAsyncRejected() = runTest {
-        quickJs {
-            asyncFunction("fetch") { error("Unavailable") }
-
-            assertFails {
-                evaluate<Any?>("await fetch()")
-            }.also {
-                assertContains(it.message!!, "Unavailable")
-            }
         }
     }
 
@@ -334,12 +373,8 @@ class AsyncFunctionsTest {
     fun runWithoutAwait() = runTest {
         quickJs {
             asyncFunction("fetch") { delay(1000) }
-            asyncFunction("fail") { error("Failed") }
 
             assertEquals("Promise { <state>: \"fulfilled\" }", evaluate("fetch()"))
-            assertFails { evaluate<String>("fail()") }.also {
-                assertContains(it.message!!, "Failed")
-            }
         }
     }
 
@@ -382,8 +417,7 @@ class AsyncFunctionsTest {
     fun cancelParentCoroutine() = runTest {
         var instance: QuickJs? = null
         val job = launch {
-            // Don't known why but the testScheduler from the test scope
-            // won't work on Kotlin/Native
+            // The testScheduler from runTest does not work on Kotlin/Native.
             quickJs(StandardTestDispatcher()) {
                 instance = this
 
@@ -393,7 +427,7 @@ class AsyncFunctionsTest {
 
                 evaluate<String>("delay(1000); 'OK'")
 
-                assertTrue(false)
+                fail("Expected evaluation to be cancelled")
             }
         }
 

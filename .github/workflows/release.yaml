@@ -100,7 +100,7 @@ jobs:
 
           jar="dist/quickjs-kt-jvm-$VERSION.jar"
           for lib in linux_x64/libquickjs.so linux_aarch64/libquickjs.so macos_x64/libquickjs.dylib \
-                     macos_aarch64/libquickjs.dylib windows_x64/libquickjs.dll; do
+                     macos_aarch64/libquickjs.dylib windows_x64/quickjs.dll; do
             unzip -l "$jar" | grep -q "jni/$lib" || { echo "::error::$lib missing from the jar"; exit 1; }
           done
 

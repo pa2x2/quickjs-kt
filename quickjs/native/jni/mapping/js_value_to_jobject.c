@@ -64,6 +64,12 @@ jthrowable js_error_to_java_error(JNIEnv *env, JSContext *context, JSValue error
                 java_error_cls = NULL;
                 (*env)->DeleteLocalRef(env, exception);
             }
+            // A script chooses the name: only a Throwable class may be created from it
+            if (java_error_cls != NULL &&
+                !(*env)->IsAssignableFrom(env, java_error_cls, cls_throwable(env))) {
+                (*env)->DeleteLocalRef(env, java_error_cls);
+                java_error_cls = NULL;
+            }
             free(maybe_cls_name);
         }
     }
@@ -161,14 +167,26 @@ jthrowable js_error_to_java_error(JNIEnv *env, JSContext *context, JSValue error
 }
 
 jobjectArray to_java_list(JNIEnv *env, JSContext *context, JSValue value) {
-    uint32_t len, i;
+    uint32_t i;
+    int64_t len = 0;
     JSValue js_arr_len = JS_GetPropertyStr(context, value, "length");
-    JS_ToUint32(context, &len, js_arr_len);
+    int no_length = JS_IsException(js_arr_len) || JS_ToInt64(context, &len, js_arr_len) < 0;
     JS_FreeValue(context, js_arr_len);
+    if (no_length) {
+        // A Proxy of an array can throw from its length
+        if (!check_js_context_exception(env, context)) {
+            jni_throw_qjs_exception(env, "Cannot read the length of the array.");
+        }
+        return NULL;
+    }
+    if (len < 0 || len > INT32_MAX) {
+        jni_throw_qjs_exception(env, "Invalid array length: %lld", (long long) len);
+        return NULL;
+    }
     // Create a new java list
     jclass array_list_cls = cls_array_list(env);
     jmethodID array_list_constructor = method_array_list_init_with_capacity(env);
-    jobject list = (*env)->NewObject(env, array_list_cls, array_list_constructor, len);
+    jobject list = (*env)->NewObject(env, array_list_cls, array_list_constructor, (jint) len);
     jmethodID list_add_method = method_list_add(env);
     // Convert items
     for (i = 0; i < len; i++) {
@@ -195,8 +213,9 @@ jobject to_java_set(JNIEnv *env, JSContext *context, JSValue set) {
         JSValue entry = JS_Call(context, next_func, iterator, 0, 0);
 
         JSValue done = JS_GetPropertyStr(context, entry, "done");
-        if (JS_ToBool(context, done)) {
-            JS_FreeValue(context, done);
+        int is_done = JS_ToBool(context, done);
+        JS_FreeValue(context, done);
+        if (is_done) {
             JS_FreeValue(context, entry);
             break;
         }
@@ -232,8 +251,9 @@ jobject to_java_map(JNIEnv *env, JSContext *context, JSValue map) {
     for (;;) {
         JSValue entry = JS_Call(context, next_func, iterator, 0, 0);
         JSValue done = JS_GetPropertyStr(context, entry, "done");
-        if (JS_ToBool(context, done)) {
-            JS_FreeValue(context, done);
+        int is_done = JS_ToBool(context, done);
+        JS_FreeValue(context, done);
+        if (is_done) {
             JS_FreeValue(context, entry);
             break;
         }
@@ -246,7 +266,10 @@ jobject to_java_map(JNIEnv *env, JSContext *context, JSValue map) {
         jobject java_key = js_value_to_jobject(env, context, key);
         jobject java_val = js_value_to_jobject(env, context, val);
         // Map.put(k, v)
-        (*env)->CallObjectMethod(env, java_map, put_method, java_key, java_val);
+        jobject prev = (*env)->CallObjectMethod(env, java_map, put_method, java_key, java_val);
+        if (prev != NULL) {
+            (*env)->DeleteLocalRef(env, prev);
+        }
         (*env)->DeleteLocalRef(env, java_key);
         (*env)->DeleteLocalRef(env, java_val);
 
@@ -310,7 +333,12 @@ jobject object_to_java_js_object(JNIEnv *env, JSContext *context, JSValue value)
         }
 
         jobject java_key = js_value_to_jobject(env, context, key);
-        if (try_catch_java_exceptions(env) != NULL) {
+        jthrowable key_exception = try_catch_java_exceptions(env);
+        if (key_exception != NULL) {
+            (*env)->DeleteLocalRef(env, key_exception);
+            if (java_key != NULL) {
+                (*env)->DeleteLocalRef(env, java_key);
+            }
             goto free_values;
         }
 
@@ -329,7 +357,15 @@ jobject object_to_java_js_object(JNIEnv *env, JSContext *context, JSValue value)
             java_val = to_java_string(env, function_label, strlen(function_label));
         } else {
             java_val = js_value_to_jobject(env, context, val);
-            if (try_catch_java_exceptions(env) != NULL) {
+            jthrowable val_exception = try_catch_java_exceptions(env);
+            if (val_exception != NULL) {
+                (*env)->DeleteLocalRef(env, val_exception);
+                if (java_key != NULL) {
+                    (*env)->DeleteLocalRef(env, java_key);
+                }
+                if (java_val != NULL) {
+                    (*env)->DeleteLocalRef(env, java_val);
+                }
                 goto free_values;
             }
         }
@@ -348,7 +384,10 @@ jobject object_to_java_js_object(JNIEnv *env, JSContext *context, JSValue value)
         }
 
         // Map.put(k, v)
-        (*env)->CallObjectMethod(env, java_map, put_method, java_key, java_val);
+        jobject prev = (*env)->CallObjectMethod(env, java_map, put_method, java_key, java_val);
+        if (prev != NULL) {
+            (*env)->DeleteLocalRef(env, prev);
+        }
 
         (*env)->DeleteLocalRef(env, java_key);
         (*env)->DeleteLocalRef(env, java_val);
@@ -365,27 +404,32 @@ jobject object_to_java_js_object(JNIEnv *env, JSContext *context, JSValue value)
     jclass js_object_cls = cls_js_object(env);
     jmethodID js_object_constructor = method_js_object_init(env);
     jobject js_object = (*env)->NewObject(env, js_object_cls, js_object_constructor, java_map);
+    (*env)->DeleteLocalRef(env, java_map);
 
     return js_object;
 }
 
 jobject js_int8array_to_java_byte_array(JNIEnv *env, JSContext *context, JSValue value) {
-    // Only the bytes the array views: a subarray shares a larger buffer
-    size_t offset, length, bytes_per_element;
-    JSValue buffer = JS_GetTypedArrayBuffer(context, value, &offset, &length, &bytes_per_element);
+    // A typed array may show only a part of its buffer: from its offset, of its own length
+    size_t offset = 0;
+    size_t length = 0;
+    size_t size = 0;
+    uint8_t *c_buffer = NULL;
+    JSValue buffer = JS_GetTypedArrayBuffer(context, value, &offset, &length, NULL);
     if (JS_IsException(buffer)) {
-        jni_throw_qjs_exception(env, "Cannot read array buffer.");
-        return NULL;
+        JS_FreeValue(context, JS_GetException(context));
+    } else {
+        c_buffer = JS_GetArrayBuffer(context, &size, buffer);
     }
-    size_t size;
-    uint8_t *c_buffer = JS_GetArrayBuffer(context, &size, buffer);
-    if (c_buffer == NULL || offset + length > size) {
+    if (c_buffer == NULL || offset > size || length > size - offset) {
         JS_FreeValue(context, buffer);
         jni_throw_qjs_exception(env, "Cannot read array buffer.");
         return NULL;
     }
-    jbyteArray array = (*env)->NewByteArray(env, length);
-    (*env)->SetByteArrayRegion(env, array, 0, length, (jbyte *) (c_buffer + offset));
+    jbyteArray array = (*env)->NewByteArray(env, (jsize) length);
+    if (array != NULL) {
+        (*env)->SetByteArrayRegion(env, array, 0, (jsize) length, (jbyte *) (c_buffer + offset));
+    }
     JS_FreeValue(context, buffer);
     return array;
 }
@@ -395,7 +439,9 @@ jobject js_int8array_to_kt_ubyte_array(JNIEnv *env, JSContext *context, JSValue 
     if (bytes == NULL) {
         return NULL;
     }
-    return (*env)->NewObject(env, cls_ubyte_array(env), method_ubyte_array_init(env), bytes);
+    jobject result = (*env)->NewObject(env, cls_ubyte_array(env), method_ubyte_array_init(env), bytes);
+    (*env)->DeleteLocalRef(env, bytes);
+    return result;
 }
 
 jobject try_handle_promise_result(JNIEnv *env, JSContext *context, JSValue promise) {
