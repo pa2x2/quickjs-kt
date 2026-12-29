@@ -9,7 +9,6 @@ import com.dokar.quickjs.binding.toJsObject
 import com.dokar.quickjs.quickJs
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
-import kotlin.test.assertContains
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -177,15 +176,6 @@ class TypeMappingTest {
     }
 
     @Test
-    fun jsArrayOverTheLengthLimit() = runTest {
-        quickJs {
-            function("take") {}
-            val error = assertFailsWith<QuickJsException> { evaluate<Any?>("take(new Array(16777217))") }
-            assertContains(error.message!!, "Invalid array length: 16777217")
-        }
-    }
-
-    @Test
     fun jsPassesSets() = runTest {
         quickJs {
             var received: Any? = null
@@ -299,29 +289,49 @@ class TypeMappingTest {
     }
 
     @Test
-    fun jsCircularRefCollections() = runTest {
-        quickJs {
-            for (value in listOf(
-                "var v = []; v.push([v]); v",
-                "var v = new Set(); v.add([v]); v",
-                "var v = new Map(); v.set(0, [v]); v",
-                "var v = []; v.push({ inner: new Set([v]) }); v",
-            )) {
-                val error = assertFailsWith<QuickJsException>(value) { evaluate<Any?>(value) }
-                assertContains(error.message!!, "circular reference", message = value)
-            }
+    fun jsCircularRefArrays() = runTest {
+        val scripts = listOf(
+            "const a = []; a.push(a); a",
+            "const a = []; a.push(a); new Set([a])",
+            "const a = []; a.push(a); new Map([[1, a]])",
+            "const s = new Set(); s.add(s); s",
+            "const m = new Map(); m.set(1, m); m",
+            "const m = new Map(); m.set(m, 1); m",
+            // toJSON hides the cycle from the JSON.stringify check of objects
+            "const a = []; a.push(a); a.toJSON = () => null; ({ a })",
+        )
+        for (script in scripts) {
+            val error = assertFailsWith<QuickJsException>(script) { quickJs { evaluate<Any?>(script) } }
+            assertEquals(
+                "Unable to map objects with circular reference.",
+                error.message?.substringBefore('\n'),
+                script,
+            )
         }
     }
 
     @Test
-    fun jsDeepArrays() = runTest {
-        quickJs {
-            function("take") {}
-            evaluate<Any?>("var v = 0; for (let i = 0; i < 128; i++) v = [v]; take(v)")
-            val error = assertFailsWith<QuickJsException> { evaluate<Any?>("take([v])") }
-            assertContains(error.message!!, "nested more than 128 levels deep")
-            val thrown = assertFailsWith<QuickJsException> { evaluate<Any?>("throw [v]") }
-            assertContains(thrown.message!!, "nested more than 128 levels deep")
+    fun jsTooDeeplyNestedArrays() = runTest {
+        val scripts = listOf(
+            "const a = []; a.push([a]); a",
+            "let a = []; for (let i = 0; i < 100000; i++) a = [a]; a",
+            "const a = []; a.push([a]); size(a)",
+            "const a = []; a.push([a]); throw a",
+            "const a = []; a.push([a]); Promise.reject(a); 1",
+            "const a = []; a.push([a]); (async () => { throw a })(); 1",
+        )
+        for (script in scripts) {
+            val error = assertFailsWith<QuickJsException>(script) {
+                quickJs {
+                    function("size") { it.size }
+                    evaluate<Any?>(script)
+                }
+            }
+            assertEquals(
+                "Unable to map objects nested too deeply.",
+                error.message?.substringBefore('\n'),
+                script,
+            )
         }
     }
 

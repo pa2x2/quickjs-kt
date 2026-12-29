@@ -11,6 +11,7 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlin.coroutines.coroutineContext
 
 internal const val DEFAULT_MAX_STACK_SIZE = 1024 * 1024L
+internal const val DEFAULT_RESERVED_STACK_SIZE = 128 * 1024L
 
 /**
  * DSL for [QuickJs]. The instance will be closed automatically when the [block] is finished.
@@ -115,17 +116,24 @@ expect class QuickJs {
     var maxStackSize: Long
 
     /**
+     * Reserved stack size for the internal binding calls. Defaults to 128KB.
+     *
+     * The actual max stack size is close to: min(maxStackSize, stackLeft - reserved)
+     */
+    var reservedStackSize: Long
+
+    /**
      * The memory usage of the js runtime.
      */
     val memoryUsage: MemoryUsage
 
     /**
-     * Timeout in milliseconds for a single evaluation, disabled when zero or
-     * negative (the default).
+     * Timeout in milliseconds for each top-level evaluation（binding calls included).
+     * Zero or negative values disable the timeout (default: -1).
      *
-     * An evaluation running past this throws [QuickJsInterruptedException].
-     * Only time spent executing JavaScript counts; to also bound time awaited
-     * in async function bindings, wrap the call in `withTimeout {}`.
+     * QuickJS throws [QuickJsInterruptedException] when it detects an expired
+     * timeout during JavaScript execution. To cancel the wait itself, wrap
+     * [evaluate] in `withTimeout {}`.
      */
     var evaluationTimeoutMillis: Long
 

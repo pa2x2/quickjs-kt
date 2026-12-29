@@ -258,7 +258,18 @@ actual class QuickJs private constructor(
             jsLock.withLock {
                 ensureNotClosed()
                 field = value
-                setMaxStackSize(runtime, globals, value)
+                setMaxStackSize(runtime, globals, value, reservedStackSize)
+            }
+        }
+
+    @Volatile
+    actual var reservedStackSize: Long = DEFAULT_RESERVED_STACK_SIZE
+        set(value) {
+            jsLock.withLock {
+                ensureNotClosed()
+                require(value >= 0L) { "reservedStackSize must be non-negative, got $value." }
+                field = value
+                setMaxStackSize(runtime, globals, maxStackSize, value)
             }
         }
 
@@ -317,7 +328,7 @@ actual class QuickJs private constructor(
                 preloadedClasses,
                 moduleLoader != null,
             )
-            setMaxStackSize(runtime, globals, maxStackSize)
+            setMaxStackSize(runtime, globals, maxStackSize, reservedStackSize)
         } catch (error: Throwable) {
             close()
             throw error
@@ -462,19 +473,21 @@ actual class QuickJs private constructor(
                 if (isClosed) throw CancellationException("Already closed.")
                 // A request made between evaluations may have fired in other JS calls.
                 if (wasInterruptedLocked()) {
-                    clearPendingJobs(runtime, globals, maxStackSize)
+                    clearPendingJobs(runtime, globals)
                 }
                 resetInterruptLocked(evaluationTimeoutMillis)
             }
+            val session = EvaluationSession(owner = this, parent = coroutineContext[EvaluationSession])
             // Cancellation alone can't stop busy JavaScript, so hook it up
             // to a native interrupt.
             val interruptOnCancel = Job(coroutineContext.job)
             interruptOnCancel.invokeOnCompletion { cause ->
                 if (cause is CancellationException) {
                     requestInterruptIfOpen()
+                    // An async function may be running a busy script of another instance
+                    cancelAsyncJobsOf(session)
                 }
             }
-            val session = EvaluationSession(owner = this, parent = coroutineContext[EvaluationSession])
             evalInSession(session, isRoot = true, evalBlock = evalBlock, interruptOnCancel = interruptOnCancel)
         }
     }
@@ -584,7 +597,7 @@ actual class QuickJs private constructor(
                                     }
                                 }
                                 if (isRoot && pollInterruptLocked()) {
-                                    clearPendingJobs(runtime, globals, maxStackSize)
+                                    clearPendingJobs(runtime, globals)
                                 }
                             }
                             if (isRoot) {
@@ -668,6 +681,15 @@ actual class QuickJs private constructor(
             }
         }
         nativeCleanupError?.let { throw it }
+    }
+
+    private fun cancelAsyncJobsOf(session: EvaluationSession) {
+        // Also the ones listed and not started yet
+        val jobs = jobsLock.withLock {
+            asyncJobs.filter { it.session === session && !it.job.isCompleted }.map { it.job }
+        }
+        // Newest first: an older job's clean-up may wait for the lock the newest one holds
+        jobs.asReversed().forEach { it.cancel() }
     }
 
     private fun requestInterruptIfOpen() {
@@ -1205,7 +1227,12 @@ actual class QuickJs private constructor(
     private external fun setMemoryLimit(runtime: Long, globals: Long, byteCount: Long)
 
     @Throws(QuickJsException::class)
-    private external fun setMaxStackSize(runtime: Long, globals: Long, byteCount: Long)
+    private external fun setMaxStackSize(
+        runtime: Long,
+        globals: Long,
+        byteCount: Long,
+        reservedByteCount: Long,
+    )
 
     private external fun installInterrupt(runtime: Long): Long
 
@@ -1224,7 +1251,6 @@ actual class QuickJs private constructor(
     private external fun clearPendingJobs(
         runtime: Long,
         globals: Long,
-        maxStackSize: Long,
     )
 
     @Throws(QuickJsException::class)
