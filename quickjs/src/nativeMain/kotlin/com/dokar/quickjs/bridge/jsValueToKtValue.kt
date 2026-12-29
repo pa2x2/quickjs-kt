@@ -74,6 +74,9 @@ import quickjs.qjs_to_int64
 import quickjs.qjs_value_is_nan
 import quickjs.qjs_write_object
 
+// A script can claim any length without storing elements, and the list is allocated up front
+private const val MAX_CONVERTED_ARRAY_LENGTH = 16_777_216L
+
 @OptIn(ExperimentalForeignApi::class)
 internal fun CValue<QJSValue>.toKtValue(context: CPointer<JSContext>): Any? {
     val tag = JsValueGetNormTag(this)
@@ -274,7 +277,7 @@ private fun jsArrayToKtList(
         checkContextException(context)
         qjsError("Cannot read the length of the array.")
     }
-    if (length.value !in 0..Int.MAX_VALUE) {
+    if (length.value !in 0..MAX_CONVERTED_ARRAY_LENGTH) {
         qjsError("Invalid array length: ${length.value}")
     }
 

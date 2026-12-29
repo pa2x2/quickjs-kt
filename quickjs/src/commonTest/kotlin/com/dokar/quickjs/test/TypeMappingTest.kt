@@ -176,6 +176,15 @@ class TypeMappingTest {
     }
 
     @Test
+    fun jsArrayOverTheLengthLimit() = runTest {
+        quickJs {
+            function("take") {}
+            val error = assertFailsWith<QuickJsException> { evaluate<Any?>("take(new Array(16777217))") }
+            assertEquals("Invalid array length: 16777217", error.message?.substringBefore('\n'))
+        }
+    }
+
+    @Test
     fun jsPassesSets() = runTest {
         quickJs {
             var received: Any? = null

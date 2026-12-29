@@ -10,6 +10,9 @@
 #include "jni_string_util.h"
 #include "quickjs_interrupt.h"
 
+// A script can claim any length without storing elements, and the list is allocated up front
+#define MAX_CONVERTED_ARRAY_LENGTH 16777216
+
 /** Creates a Java string with the shared UTF-8/WTF-8 decoding rules. */
 static jobject to_java_string(JNIEnv *env, const char *str, size_t length) {
     return str != NULL ? jni_string_from_utf8(env, str, length) : NULL;
@@ -180,7 +183,7 @@ jobjectArray to_java_list(JNIEnv *env, JSContext *context, JSValue value) {
         }
         return NULL;
     }
-    if (len < 0 || len > INT32_MAX) {
+    if (len < 0 || len > MAX_CONVERTED_ARRAY_LENGTH) {
         jni_throw_qjs_exception(env, "Invalid array length: %lld", (long long) len);
         return NULL;
     }
@@ -188,6 +191,9 @@ jobjectArray to_java_list(JNIEnv *env, JSContext *context, JSValue value) {
     jclass array_list_cls = cls_array_list(env);
     jmethodID array_list_constructor = method_array_list_init_with_capacity(env);
     jobject list = (*env)->NewObject(env, array_list_cls, array_list_constructor, (jint) len);
+    if (list == NULL) {
+        return NULL;
+    }
     jmethodID list_add_method = method_list_add(env);
     // Convert items
     for (i = 0; i < len; i++) {
